@@ -1,0 +1,44 @@
+name: Build ZenUI Launcher Go APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Generate Persistent Release Keystore (V1+V2)
+        run: |
+          mkdir -p app/keystore
+          keytool -genkeypair -v \
+            -keystore app/keystore/zenui_release.jks \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -alias zenuikey \
+            -storepass zenui12345 -keypass zenui12345 \
+            -dname "CN=ZenUILite, OU=Dev, O=Custom, L=ID, S=ID, C=ID"
+
+      - name: Build Release APK with Gradle
+        run: |
+          gradle wrapper --gradle-version 8.2
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Upload Signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZenUI-Launcher-11-Go-Signed
+          path: app/build/outputs/apk/release/app-release.apk
