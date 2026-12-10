@@ -18,8 +18,10 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK Licenses
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name "sdkmanager" | head -n 1)
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
 
       - name: Generate Persistent Release Keystore (V1+V2)
         run: |
@@ -33,7 +35,9 @@ jobs:
 
       - name: Build Release APK with Gradle
         run: |
-          gradle wrapper --gradle-version 8.2
+          mkdir -p /tmp/wrap && cd /tmp/wrap && gradle wrapper --gradle-version 8.2
+          cp -r /tmp/wrap/gradlew /tmp/wrap/gradlew.bat /tmp/wrap/gradle "$GITHUB_WORKSPACE/"
+          cd "$GITHUB_WORKSPACE"
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
 
