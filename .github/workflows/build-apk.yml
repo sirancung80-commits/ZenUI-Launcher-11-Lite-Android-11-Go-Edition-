@@ -23,11 +23,23 @@ jobs:
           SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name "sdkmanager" | head -n 1)
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
 
+      - name: Locate Project Directory
+        run: |
+          if [ -f "ZenUI-Launcher-Go/settings.gradle" ]; then
+            echo "PROJECT_DIR=$GITHUB_WORKSPACE/ZenUI-Launcher-Go" >> $GITHUB_ENV
+          elif [ -f "settings.gradle" ]; then
+            echo "PROJECT_DIR=$GITHUB_WORKSPACE" >> $GITHUB_ENV
+          else
+            echo "ERROR: File settings.gradle dan build.gradle belum ditemukan di repository!"
+            ls -la
+            exit 1
+          fi
+
       - name: Generate Persistent Release Keystore (V1+V2)
         run: |
-          mkdir -p app/keystore
+          mkdir -p "$PROJECT_DIR/app/keystore"
           keytool -genkeypair -v \
-            -keystore app/keystore/zenui_release.jks \
+            -keystore "$PROJECT_DIR/app/keystore/zenui_release.jks" \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -alias zenuikey \
             -storepass zenui12345 -keypass zenui12345 \
@@ -36,8 +48,8 @@ jobs:
       - name: Build Release APK with Gradle
         run: |
           mkdir -p /tmp/wrap && cd /tmp/wrap && gradle wrapper --gradle-version 8.2
-          cp -r /tmp/wrap/gradlew /tmp/wrap/gradlew.bat /tmp/wrap/gradle "$GITHUB_WORKSPACE/"
-          cd "$GITHUB_WORKSPACE"
+          cp -r /tmp/wrap/gradlew /tmp/wrap/gradlew.bat /tmp/wrap/gradle "$PROJECT_DIR/"
+          cd "$PROJECT_DIR"
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
 
@@ -45,4 +57,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ZenUI-Launcher-11-Go-Signed
-          path: app/build/outputs/apk/release/app-release.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/release/app-release.apk
